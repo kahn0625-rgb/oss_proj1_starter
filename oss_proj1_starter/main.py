@@ -53,6 +53,7 @@ class Game:
         self.high_score = load_high_score()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
+        self.paused = False
         self.reset()
 
     def reset(self):
@@ -65,6 +66,7 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.paused = False
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -75,7 +77,7 @@ class Game:
             elif self.on_title:
                 self.handle_title_event(event)
 
-            elif event.type == SPAWN_ENEMY and not self.game_over:
+            elif event.type == SPAWN_ENEMY and not self.game_over and not self.paused:
                 enemy = Enemy()
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
@@ -83,7 +85,9 @@ class Game:
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and not self.game_over:
+                elif event.key == pygame.K_p and not self.game_over:
+                    self.paused = not self.paused
+                elif event.key == pygame.K_SPACE and not self.game_over and not self.paused:
                     bullet = self.player.shoot()
                     self.bullets.add(bullet)
                     self.all_sprites.add(bullet)
@@ -102,8 +106,8 @@ class Game:
 
     # ---------------- 갱신 ----------------
     def update(self):
-        if self.game_over:
-            return  # 게임 오버면 화면(배경 포함)을 멈춤.
+        if self.game_over or self.paused:
+            return  # 게임 오버 또는 일시정지 중이면 화면 갱신을 멈춤.
 
         self.background.update()
         if self.on_title:
@@ -124,7 +128,6 @@ class Game:
         # TODO(F4): 적이 플레이어에 닿으면 그 적을 없애고 생명(self.lives)을 1 줄일 것.
         #           힌트: pygame.sprite.spritecollide
 
-        
         damaged_by_enemies = pygame.sprite.spritecollide(
             self.player, self.enemies, True
         )
@@ -135,15 +138,12 @@ class Game:
         for enemy in list(self.enemies):
             if enemy.rect.top > HEIGHT:
                 enemy.kill()
-
-                self.lives -= 1 #F4 생명력 감소
+                self.lives -= 1  # F4 생명력 감소
 
         # TODO(F4): 생명이 0 이하가 되면 self.end_game() 을 실행할 것.
-
-    
         if self.lives <= 0:
             self.end_game()
-
+            
     def end_game(self):
         """게임 오버 처리."""
         self.game_over = True
@@ -171,12 +171,20 @@ class Game:
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
         # TODO(F3): 화면 왼쪽 위에 현재 점수를 "SCORE: 120" 형태로 표시할 것.
-        cx = WIDTH // 2
-        cy = HEIGHT // 2
         self.draw_text(f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10))
+        if self.paused and not self.game_over:
+            self.draw_paused()
         if self.game_over:
             self.draw_game_over()
         pygame.display.flip()
+
+    def draw_paused(self):
+        cx = WIDTH // 2
+        cy = HEIGHT // 2
+        self.screen.blit(self.dark_shade, (0, 0))
+        pause_font = pygame.font.Font(None, int(self.big_font.get_height() * 0.75))
+        self.draw_text("PAUSED", pause_font, YELLOW, center=(cx, cy - 30))
+        self.draw_text("Press P to resume", self.font, WHITE, center=(cx, cy + 25))
 
     def draw_title(self):
         """시작 화면: 게임 이름, 플레이어 그림, 조작 안내, 깜빡이는 시작 안내."""
