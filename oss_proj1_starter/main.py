@@ -182,7 +182,8 @@ class Game:
         cx = WIDTH // 2
         cy = HEIGHT // 2
         self.screen.blit(self.dark_shade, (0, 0))
-        self.draw_text("PAUSED", self.big_font, YELLOW, center=(cx, cy - 30))
+        pause_font = pygame.font.Font(None, int(self.big_font.get_height() * 0.75))
+        self.draw_text("PAUSED", pause_font, YELLOW, center=(cx, cy - 30))
         self.draw_text("Press P to resume", self.font, WHITE, center=(cx, cy + 25))
 
     def draw_title(self):
